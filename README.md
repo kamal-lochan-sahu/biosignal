@@ -129,17 +129,31 @@ biosignal/
 
 ---
 
+## Accessibility
+
+The web app targets WCAG 2.2 level AA. It has not been audited or certified, and it has **not yet been tested manually with a screen reader**; what is covered so far is checked in code and in CI.
+
+- **Keyboard:** a skip link, tabs that follow the WAI-ARIA tabs pattern (arrow keys, Home and End), patient cards and heatmap tiles that are focusable buttons, a visible focus ring everywhere, and a language menu that closes with Esc.
+- **Screen readers:** page landmarks, labelled form controls, toggles that expose their state, a text alternative for the risk gauge, prediction results and errors announced as they appear, and `<html lang>` that follows the chosen language.
+- **Colour:** the text colours are tested against every dark surface for at least 4.5:1 contrast (`frontend/lib/contrast.test.ts`).
+- **Motion:** animations are switched off when the operating system asks for reduced motion.
+- **Guards:** the accessibility rules of `eslint-plugin-jsx-a11y` are errors in `frontend/eslint.config.mjs` and run in CI.
+
+Known gaps: the vitals and model-performance charts have no text alternative beyond the numbers shown next to them, right-to-left languages (Arabic) are translated but the layout is not mirrored, and there has been no manual screen-reader or user testing yet.
+
+---
+
 ## Tests and CI
 
 ```bash
-# frontend: clinical score unit tests (NEWS2, qSOFA, MAP, SOFA, APACHE II)
-cd frontend && npm test
+# frontend: lint (includes accessibility rules) and unit tests (clinical scores, security headers, colour contrast)
+cd frontend && npm run lint && npm test
 
 # backend: API, validation and risk-threshold tests (uses the real model)
 cd backend && pip install -r requirements-dev.txt && pytest
 ```
 
-GitHub Actions runs the type check, tests and production build for the frontend and the tests for the backend on every push and pull request.
+GitHub Actions runs the type check, lint, tests and production build for the frontend and the tests for the backend on every push and pull request.
 
 **Backend configuration:** `CORS_ORIGINS` (comma-separated list of allowed browser origins; defaults to the deployed frontend and localhost), `RATE_LIMIT_PER_MINUTE`, `GLOBAL_RATE_LIMIT_PER_MINUTE`, `TRUSTED_PROXY_COUNT` (number of reverse proxies in front of the API, 1 by default; 3 on Render, see [docs/OPERATIONS.md](docs/OPERATIONS.md)) `MAX_BODY_BYTES`, `CLIENT_IP_HEADER` (a header your hosting proxy sets to the real client address, if it has one) and `ENABLE_CLIENT_DEBUG` (temporary diagnostic endpoint, off by default; see [docs/OPERATIONS.md](docs/OPERATIONS.md)).
 
