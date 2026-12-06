@@ -118,8 +118,8 @@ export default function SepsisAlert({ initialVitals }: Props) {
         background: 'var(--bg-card)', border: '1px solid var(--border-subtle)',
         borderRadius: '10px', padding: '12px 16px',
       }}>
-        <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Suspected Infection?</span>
-        <button onClick={() => setVals(p => ({ ...p, suspected_infection: !p.suspected_infection }))} style={{
+        <span id="sepsis-infection-label" style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Suspected Infection?</span>
+        <button type="button" aria-pressed={vals.suspected_infection} aria-labelledby="sepsis-infection-label" onClick={() => setVals(p => ({ ...p, suspected_infection: !p.suspected_infection }))} style={{
           padding: '6px 16px', borderRadius: '100px', fontSize: '11px', fontWeight: 700,
           cursor: 'pointer', transition: 'all 0.15s', border: '1px solid', fontFamily: 'var(--font-data)',
           background:  vals.suspected_infection ? 'var(--critical-dim)' : 'var(--bg-elevated)',
@@ -137,9 +137,9 @@ export default function SepsisAlert({ initialVitals }: Props) {
             background: 'var(--bg-card)', border: '1px solid var(--border-subtle)',
             borderRadius: '10px', padding: '12px 14px',
           }}>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-data)' }}>{f.label}</label>
+            <label htmlFor={`sepsis-${f.key}`} style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-data)' }}>{f.label}</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
-              <input type="range" min={f.min} max={f.max} step={f.step}
+              <input id={`sepsis-${f.key}`} type="range" min={f.min} max={f.max} step={f.step}
                 value={vals[f.key as keyof SepsisInput] as number}
                 onChange={e => setVals(p => ({ ...p, [f.key]: parseFloat(e.target.value) }))}
                 style={{ flex: 1, accentColor: 'var(--clr-critical)', height: '4px' }}
@@ -158,8 +158,8 @@ export default function SepsisAlert({ initialVitals }: Props) {
         background: 'var(--bg-card)', border: '1px solid var(--border-subtle)',
         borderRadius: '10px', padding: '12px 16px',
       }}>
-        <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Altered Mentation / Confusion?</span>
-        <button onClick={() => setVals(p => ({ ...p, altered_mentation: !p.altered_mentation }))} style={{
+        <span id="sepsis-mentation-label" style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>Altered Mentation / Confusion?</span>
+        <button type="button" aria-pressed={vals.altered_mentation} aria-labelledby="sepsis-mentation-label" onClick={() => setVals(p => ({ ...p, altered_mentation: !p.altered_mentation }))} style={{
           padding: '6px 16px', borderRadius: '100px', fontSize: '11px', fontWeight: 700,
           cursor: 'pointer', transition: 'all 0.15s', border: '1px solid', fontFamily: 'var(--font-data)',
           background:  vals.altered_mentation ? 'var(--critical-dim)' : 'var(--bg-elevated)',

@@ -2,6 +2,7 @@
 import { useState, useRef } from 'react'
 import { Upload, FileText, Activity, AlertTriangle, CheckCircle, Loader, Download } from 'lucide-react'
 import { predictRisk } from '@/lib/api'
+import type { PredictionResult } from '@/lib/api'
 import { calculateNews2, calculateQsofa, calculateMap, NEWS2_SHORT, QSOFA_LABELS } from '@/lib/scores'
 
 interface VitalsData {
@@ -57,7 +58,7 @@ function calcClinical(v: VitalsData): ClinicalScores {
   }
 }
 
-function generateExplanation(v: VitalsData, result: any, clinical: ClinicalScores): string {
+function generateExplanation(v: VitalsData, result: PredictionResult, clinical: ClinicalScores): string {
   const pct = Math.round(result.risk_score * 100)
   const topFactor = result.top_factors[0]?.feature?.replace(/_/g, ' ') || 'vital signs'
   const issueText = clinical.issues.length > 0
@@ -105,7 +106,7 @@ const SAMPLE_CSV = `name, John Patient\nage, 62\nheart rate, 118\nspo2, 87\nbp s
 const inp = {
   background:'var(--bg-elevated)', color:'var(--text-primary)',
   border:'1px solid var(--border-default)', borderRadius:'8px',
-  padding:'8px 12px', fontSize:'13px', outline:'none', width:'100%',
+  padding:'8px 12px', fontSize:'13px', width:'100%',
   fontFamily:'var(--font-body)', transition:'border-color 0.15s',
 }
 
@@ -240,9 +241,9 @@ export default function ReportAnalyzer() {
       </div>
 
       {/* Mode Toggle */}
-      <div style={{ display:'flex', gap:'8px' }}>
+      <div role="group" aria-label="Input method" style={{ display:'flex', gap:'8px' }}>
         {(['manual','csv'] as const).map(m => (
-          <button key={m} onClick={() => setMode(m)} style={{
+          <button key={m} type="button" aria-pressed={mode===m} onClick={() => setMode(m)} style={{
             display:'flex', alignItems:'center', gap:'8px', padding:'8px 16px', borderRadius:'8px',
             fontSize:'13px', fontWeight:500, cursor:'pointer', transition:'all 0.15s', border:'1px solid',
             background: mode===m ? 'var(--primary-dim)' : 'var(--bg-card)',
@@ -259,12 +260,12 @@ export default function ReportAnalyzer() {
         <div style={{ background:'var(--bg-card)', border:'1px solid var(--border-subtle)', borderRadius:'14px', padding:'20px' }}>
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:'12px', marginBottom:'16px' }}>
             <div>
-              <label style={{ fontSize:'11px', color:'var(--text-muted)', fontFamily:'var(--font-data)', display:'block', marginBottom:'6px' }}>Patient Name</label>
-              <input value={vitals.name} onChange={e => setVitals(p => ({ ...p, name: e.target.value }))} style={inp}/>
+              <label htmlFor="ra-name" style={{ fontSize:'11px', color:'var(--text-muted)', fontFamily:'var(--font-data)', display:'block', marginBottom:'6px' }}>Patient Name</label>
+              <input id="ra-name" value={vitals.name} onChange={e => setVitals(p => ({ ...p, name: e.target.value }))} style={inp}/>
             </div>
             <div>
-              <label style={{ fontSize:'11px', color:'var(--text-muted)', fontFamily:'var(--font-data)', display:'block', marginBottom:'6px' }}>Age (years)</label>
-              <input type="number" value={vitals.age} onChange={e => setVitals(p => ({ ...p, age: parseInt(e.target.value)||0 }))} style={inp}/>
+              <label htmlFor="ra-age" style={{ fontSize:'11px', color:'var(--text-muted)', fontFamily:'var(--font-data)', display:'block', marginBottom:'6px' }}>Age (years)</label>
+              <input id="ra-age" type="number" value={vitals.age} onChange={e => setVitals(p => ({ ...p, age: parseInt(e.target.value)||0 }))} style={inp}/>
             </div>
           </div>
           {/* Vitals grid - 2 cols on mobile */}
@@ -278,8 +279,8 @@ export default function ReportAnalyzer() {
               { label:'Temperature (°C)',         key:'temperature',       normal:'36-38' },
             ].map(f => (
               <div key={f.key} style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:'10px', padding:'10px 12px' }}>
-                <label style={{ fontSize:'10px', color:'var(--text-muted)', fontFamily:'var(--font-data)', display:'block', marginBottom:'4px' }}>{f.label}</label>
-                <input type="number" step="0.1"
+                <label htmlFor={`ra-${f.key}`} style={{ fontSize:'10px', color:'var(--text-muted)', fontFamily:'var(--font-data)', display:'block', marginBottom:'4px' }}>{f.label}</label>
+                <input id={`ra-${f.key}`} type="number" step="0.1"
                   value={vitals[f.key as keyof VitalsData] as number}
                   onChange={e => setVitals(p => ({ ...p, [f.key]: parseFloat(e.target.value)||0 }))}
                   style={{ ...inp, fontSize:'18px', fontWeight:700, fontFamily:'var(--font-data)', color:'var(--clr-primary)', padding:'4px 6px', background:'transparent', border:'none', borderBottom:'1px solid var(--border-default)', width:'100%' }}/>
@@ -289,9 +290,9 @@ export default function ReportAnalyzer() {
           </div>
           {/* GCS */}
           <div style={{ background:'var(--bg-elevated)', border:'1px solid var(--border-subtle)', borderRadius:'10px', padding:'10px 12px' }}>
-            <label style={{ fontSize:'10px', color:'var(--text-muted)', fontFamily:'var(--font-data)', display:'block', marginBottom:'6px' }}>GCS Score (3-15)</label>
+            <label htmlFor="ra-gcs" style={{ fontSize:'10px', color:'var(--text-muted)', fontFamily:'var(--font-data)', display:'block', marginBottom:'6px' }}>GCS Score (3-15)</label>
             <div style={{ display:'flex', alignItems:'center', gap:'10px' }}>
-              <input type="range" min={3} max={15} step={1}
+              <input id="ra-gcs" type="range" min={3} max={15} step={1}
                 value={vitals.gcs ?? 15}
                 onChange={e => setVitals(p => ({ ...p, gcs: parseInt(e.target.value) }))}
                 style={{ flex:1, accentColor:'var(--clr-primary)' }}/>
@@ -315,7 +316,7 @@ export default function ReportAnalyzer() {
               Load Sample
             </button>
           </div>
-          <textarea value={csvText} onChange={e => { setCsvText(e.target.value); setParseSuccess(false) }}
+          <textarea aria-label="CSV data" value={csvText} onChange={e => { setCsvText(e.target.value); setParseSuccess(false) }}
             placeholder={`name, Patient Name\nage, 65\nheart rate, 110\nspo2, 91\nbp systolic, 85\nbp diastolic, 55\nrespiratory rate, 26\ntemperature, 38.9\ngcs, 14`}
             rows={9}
             style={{ ...inp, fontSize:'12px', fontFamily:'var(--font-data)', resize:'none', lineHeight:1.7 }}/>
@@ -335,7 +336,7 @@ export default function ReportAnalyzer() {
         </div>
       )}
 
-      {error && <div style={{ background:'var(--critical-dim)', border:'1px solid var(--critical-border)', borderRadius:'10px', padding:'12px 16px', color:'var(--clr-critical)', fontSize:'13px' }}>{error}</div>}
+      {error && <div role="alert" style={{ background:'var(--critical-dim)', border:'1px solid var(--critical-border)', borderRadius:'10px', padding:'12px 16px', color:'var(--clr-critical)', fontSize:'13px' }}>{error}</div>}
 
       {/* Analyze Button */}
       <button onClick={handleAnalyze} disabled={loading} style={{

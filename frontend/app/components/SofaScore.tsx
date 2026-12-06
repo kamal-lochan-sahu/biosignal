@@ -95,9 +95,9 @@ export default function SofaScore({ initialVitals }: Props) {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
         {FIELDS.map(f => (
           <div key={f.key} style={cardStyle}>
-            <label style={labelStyle}>{f.label}</label>
+            <label htmlFor={`sofa-${f.key}`} style={labelStyle}>{f.label}</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
-              <input type="range" min={f.min} max={f.max} step={f.step}
+              <input id={`sofa-${f.key}`} type="range" min={f.min} max={f.max} step={f.step}
                 value={vals[f.key]}
                 onChange={e => setVals(p => ({ ...p, [f.key]: parseFloat(e.target.value) }))}
                 style={{ flex: 1, accentColor: 'var(--clr-primary)' }} />
@@ -118,8 +118,8 @@ export default function SofaScore({ initialVitals }: Props) {
 
         {/* Vasopressors (doses in \u00b5g/kg/min) */}
         <div style={cardStyle}>
-          <label style={labelStyle}>{'Vasopressor (\u00b5g/kg/min)'}</label>
-          <select value={vals.vasopressor}
+          <label htmlFor="sofa-vasopressor" style={labelStyle}>{'Vasopressor (\u00b5g/kg/min)'}</label>
+          <select id="sofa-vasopressor" value={vals.vasopressor}
             onChange={e => setVals(p => ({ ...p, vasopressor: e.target.value as VasopressorLevel }))}
             style={{ width: '100%', marginTop: '8px', background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', borderRadius: '6px', padding: '6px 8px', fontSize: '12px' }}>
             {VASOPRESSOR_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}

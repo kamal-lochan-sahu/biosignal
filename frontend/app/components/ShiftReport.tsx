@@ -1,5 +1,4 @@
 'use client'
-import { useState } from 'react'
 import { Download } from 'lucide-react'
 
 interface Patient { id:string;name:string;age:number;unit:string }

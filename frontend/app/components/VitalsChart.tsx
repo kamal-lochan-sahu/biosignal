@@ -9,7 +9,13 @@ interface Props {
 }
 
 // Custom tooltip
-function CustomTooltip({ active, payload, label }: any) {
+interface TooltipProps {
+  active?: boolean
+  payload?: { dataKey?: string | number; value?: number }[]
+  label?: string | number
+}
+
+function CustomTooltip({ active, payload, label }: TooltipProps) {
   if (!active || !payload?.length) return null
   const items = [
     { key: 'hr',   label: 'Heart Rate', unit: 'bpm',  color: '#ff4757' },
@@ -28,14 +34,14 @@ function CustomTooltip({ active, payload, label }: any) {
       <p style={{
         fontFamily:    'var(--font-data, monospace)',
         fontSize:      '10px',
-        color:         'var(--text-muted, #475569)',
+        color:         'var(--text-muted, #7c8ba1)',
         marginBottom:  '8px',
         letterSpacing: '1px',
       }}>
         T + {label}
       </p>
       {items.map(({ key, label, unit, color }) => {
-        const val = payload.find((p: any) => p.dataKey === key)?.value
+        const val = payload.find(p => p.dataKey === key)?.value
         if (val == null) return null
         return (
           <div key={key} style={{ display: 'flex', justifyContent: 'space-between', gap: '16px', marginBottom: '4px' }}>
@@ -57,7 +63,7 @@ function LegendPill({ color, label }: { color: string; label: string }) {
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
       <div style={{ width: '20px', height: '2px', background: color, borderRadius: '1px' }} />
-      <span style={{ fontSize: '10px', color: 'var(--text-muted, #475569)', fontFamily: 'var(--font-data, monospace)' }}>
+      <span style={{ fontSize: '10px', color: 'var(--text-muted, #7c8ba1)', fontFamily: 'var(--font-data, monospace)' }}>
         {label}
       </span>
     </div>
@@ -122,20 +128,20 @@ export default function VitalsChart({ data }: Props) {
           />
           <XAxis
             dataKey="time"
-            tick={{ fill: '#475569', fontSize: 10, fontFamily: 'var(--font-data, monospace)' }}
+            tick={{ fill: '#7c8ba1', fontSize: 10, fontFamily: 'var(--font-data, monospace)' }}
             axisLine={{ stroke: 'rgba(56,130,210,0.12)' }}
             tickLine={false}
           />
           <YAxis
-            tick={{ fill: '#475569', fontSize: 10, fontFamily: 'var(--font-data, monospace)' }}
+            tick={{ fill: '#7c8ba1', fontSize: 10, fontFamily: 'var(--font-data, monospace)' }}
             axisLine={false}
             tickLine={false}
           />
           <Tooltip content={<CustomTooltip />} />
 
           {/* Normal range reference lines */}
-          <ReferenceLine y={100} stroke="rgba(255,71,87,0.15)"  strokeDasharray="4 4" label={{ value: 'HR max', fill: '#475569', fontSize: 9 }} />
-          <ReferenceLine y={95}  stroke="rgba(0,255,140,0.15)"  strokeDasharray="4 4" label={{ value: 'SpO₂ min', fill: '#475569', fontSize: 9 }} />
+          <ReferenceLine y={100} stroke="rgba(255,71,87,0.15)"  strokeDasharray="4 4" label={{ value: 'HR max', fill: '#7c8ba1', fontSize: 9 }} />
+          <ReferenceLine y={95}  stroke="rgba(0,255,140,0.15)"  strokeDasharray="4 4" label={{ value: 'SpO₂ min', fill: '#7c8ba1', fontSize: 9 }} />
 
           <Line type="monotone" dataKey="hr"   stroke="#ff4757" strokeWidth={2} dot={false} activeDot={{ r: 4, fill: '#ff4757', stroke: '#04080f', strokeWidth: 2 }} animationDuration={800} />
           <Line type="monotone" dataKey="spo2" stroke="#00ff8c" strokeWidth={2} dot={false} activeDot={{ r: 4, fill: '#00ff8c', stroke: '#04080f', strokeWidth: 2 }} animationDuration={900} />
@@ -158,7 +164,7 @@ export default function VitalsChart({ data }: Props) {
           { label: 'SpO₂',       value: data.at(-1)?.spo2, unit: '%',    color: '#00ff8c', min: 95,  max: 100 },
           { label: 'Resp Rate',  value: data.at(-1)?.rr,   unit: '/min', color: '#00d4ff', min: 12,  max: 20  },
           { label: 'BP Sys',     value: data.at(-1)?.sbp,  unit: 'mmHg', color: '#ffb800', min: 90,  max: 140 },
-        ].map(({ label, value, unit, color, min, max }) => {
+        ].map(({ label, value, color, min, max }) => {
           const inRange = value != null && value >= min && value <= max
           return (
             <div key={label} style={{ textAlign: 'center' }}>

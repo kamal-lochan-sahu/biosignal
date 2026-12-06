@@ -16,12 +16,14 @@ export default function PatientHeatmap({patients,results,onSelect}:Props){
           <div key={label} style={{display:'flex',alignItems:'center',gap:'5px'}}><div style={{width:'10px',height:'10px',borderRadius:'2px',background:color}}/><span style={{fontSize:'10px',color:'var(--text-muted)',fontFamily:'var(--font-data)'}}>{label}</span></div>
         ))}
       </div>
-      <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'12px'}}>
+      <div role="group" aria-label="Patient risk heatmap" style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:'12px'}}>
         {patients.map(p=>{
           const result=results[p.id];const score=result?.risk_score;const tk=getTk(score);const pct=score?Math.round(score*100):0
           const initials=p.name.split(' ').map((n:string)=>n[0]).join('').slice(0,2)
           return(
-            <div key={p.id} onClick={()=>onSelect(p.id)}
+            <div key={p.id} role="button" tabIndex={0} onClick={()=>onSelect(p.id)}
+              aria-label={`${p.name}, ${p.age} years, ${p.unit}, ${result?`${tk.label} risk, model score ${pct} percent`:'not assessed'}`}
+              onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onSelect(p.id)}}}
               style={{background:tk.dim,border:`1px solid ${tk.border}`,borderRadius:'14px',padding:'16px',cursor:'pointer',transition:'transform 0.15s',animation:score&&score>=0.7?'pulse-critical 2s ease-in-out infinite':undefined}}
               onMouseEnter={e=>(e.currentTarget as HTMLDivElement).style.transform='scale(1.02)'}
               onMouseLeave={e=>(e.currentTarget as HTMLDivElement).style.transform='scale(1)'}

@@ -23,8 +23,8 @@ export default function KeepAlive() {
   }, [])
 
   return (
-    <div className="fixed bottom-3 right-3 z-50 flex items-center gap-1.5 bg-gray-900 border border-gray-800 rounded-full px-3 py-1 text-xs text-gray-500">
-      <div className={`w-1.5 h-1.5 rounded-full ${status === 'ok' ? 'bg-green-400 animate-pulse' : status === 'pinging' ? 'bg-yellow-400' : 'bg-red-400'}`} />
+    <div role="status" aria-live={status === 'error' ? 'polite' : 'off'} className="fixed bottom-3 right-3 z-50 flex items-center gap-1.5 bg-gray-900 border border-gray-800 rounded-full px-3 py-1 text-xs text-gray-400">
+      <div aria-hidden="true" className={`w-1.5 h-1.5 rounded-full ${status === 'ok' ? 'bg-green-400 animate-pulse' : status === 'pinging' ? 'bg-yellow-400' : 'bg-red-400'}`} />
       {status === 'ok' ? 'Backend Live' : status === 'pinging' ? 'Pinging...' : 'Reconnecting'}
     </div>
   )

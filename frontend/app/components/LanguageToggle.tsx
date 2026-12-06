@@ -1,5 +1,5 @@
 'use client'
-import { useState, useEffect, createContext, useContext } from 'react'
+import { useState, useEffect, useRef, createContext, useContext } from 'react'
 import { firstSupportedLanguage, readStored, writeStored } from '@/lib/language'
 
 export type Lang = 'en'|'hi'|'bn'|'te'|'ta'|'mr'|'gu'|'kn'|'ml'|'or'|'pa'|'zh'|'es'|'ar'|'pt'|'ru'|'ja'|'fr'|'de'|'ko'|'id'
@@ -374,6 +374,9 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
   }, [])
   /* eslint-enable react-hooks/set-state-in-effect */
 
+  // Keep <html lang> in step with the UI language so screen readers pick the right voice.
+  useEffect(() => { document.documentElement.lang = lang }, [lang])
+
   const setLang = (l: Lang) => {
     setLangState(l)
     writeStored(STORAGE_KEY, l)
@@ -391,6 +394,26 @@ export default function LanguageToggle() {
   const [open, setOpen] = useState(false)
   const [showAll, setShowAll] = useState(false)
   const t = translations[lang]
+  const buttonRef = useRef<HTMLButtonElement>(null)
+  const backRef = useRef<HTMLButtonElement>(null)
+
+  const close = () => { setOpen(false); setShowAll(false); buttonRef.current?.focus() }
+
+  // Escape closes the menu and returns focus to its button
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      setShowAll(false)
+      buttonRef.current?.focus()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open])
+
+  // Entering the full list: move focus to its first control
+  useEffect(() => { if (showAll) backRef.current?.focus() }, [showAll])
 
   const currentLang = LANGUAGES.find(l => l.code === lang) || LANGUAGES[0]
   const regionalInfo = LANGUAGES.find(l => l.code === regionalLang)
@@ -398,49 +421,50 @@ export default function LanguageToggle() {
 
   return (
     <div className="relative">
-      <button onClick={() => { setOpen(o => !o); setShowAll(false) }}
+      <button ref={buttonRef} type="button" aria-expanded={open} aria-controls="language-menu" aria-label={`${t.chooseLanguage}: ${currentLang.label}`}
+        onClick={() => { setOpen(o => !o); setShowAll(false) }}
         className="flex items-center gap-1.5 bg-gray-900 border border-gray-700 hover:border-gray-500 text-gray-300 text-xs px-3 py-1.5 rounded-lg transition-all">
         <span>{currentLang.flag} {currentLang.label}</span>
-        <span className="text-gray-500">▾</span>
+        <span aria-hidden="true" className="text-gray-400">▾</span>
       </button>
 
       {open && !showAll && (
-        <div className="absolute right-0 top-9 bg-gray-900 border border-gray-700 rounded-xl overflow-hidden z-50 w-52 shadow-2xl">
+        <div id="language-menu" role="group" aria-label={t.chooseLanguage} className="absolute right-0 top-9 bg-gray-900 border border-gray-700 rounded-xl overflow-hidden z-50 w-52 shadow-2xl">
           <div className="px-3 py-2 border-b border-gray-800">
-            <p className="text-xs text-gray-500">{t.chooseLanguage}</p>
+            <p className="text-xs text-gray-400">{t.chooseLanguage}</p>
           </div>
-          <button onClick={() => { setLang('en'); setOpen(false) }}
+          <button type="button" aria-current={lang === 'en' ? 'true' : undefined} onClick={() => { setLang('en'); close() }}
             className={`w-full text-left px-4 py-2.5 text-xs transition-all flex items-center gap-2 ${lang === 'en' ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800'}`}>
-            <span>🇬🇧</span><span>English</span>
-            {lang === 'en' && <span className="ml-auto">✓</span>}
+            <span aria-hidden="true">🇬🇧</span><span lang="en">English</span>
+            {lang === 'en' && <span aria-hidden="true" className="ml-auto">✓</span>}
           </button>
           {showRegional && regionalInfo && (
-            <button onClick={() => { setLang(regionalLang); setOpen(false) }}
+            <button type="button" aria-current={lang === regionalLang ? 'true' : undefined} onClick={() => { setLang(regionalLang); close() }}
               className={`w-full text-left px-4 py-2.5 text-xs transition-all flex items-center gap-2 ${lang === regionalLang ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800'}`}>
-              <span>{regionalInfo.flag}</span><span>{regionalInfo.label}</span>
-              {lang === regionalLang && <span className="ml-auto">✓</span>}
+              <span aria-hidden="true">{regionalInfo.flag}</span><span lang={regionalInfo.code}>{regionalInfo.label}</span>
+              {lang === regionalLang && <span aria-hidden="true" className="ml-auto">✓</span>}
             </button>
           )}
-          <button onClick={() => setShowAll(true)}
+          <button type="button" onClick={() => setShowAll(true)}
             className="w-full text-left px-4 py-2.5 text-xs text-gray-300 hover:bg-gray-800 transition-all flex items-center gap-2 border-t border-gray-800">
-            <span>🌐</span><span>{t.chooseLanguage}</span><span className="ml-auto text-gray-600">›</span>
+            <span aria-hidden="true">🌐</span><span>{t.chooseLanguage}</span><span aria-hidden="true" className="ml-auto text-gray-400">›</span>
           </button>
         </div>
       )}
 
       {open && showAll && (
-        <div className="absolute right-0 top-9 bg-gray-900 border border-gray-700 rounded-xl overflow-hidden z-50 w-52 shadow-2xl">
-          <button onClick={() => setShowAll(false)}
+        <div id="language-menu" role="group" aria-label={t.chooseLanguage} className="absolute right-0 top-9 bg-gray-900 border border-gray-700 rounded-xl overflow-hidden z-50 w-52 shadow-2xl">
+          <button ref={backRef} type="button" onClick={() => { setShowAll(false); buttonRef.current?.focus() }}
             className="w-full text-left px-4 py-2.5 text-xs text-gray-400 hover:bg-gray-800 border-b border-gray-800 flex items-center gap-2">
-            <span>‹</span><span>Back</span>
+            <span aria-hidden="true">‹</span><span>Back</span>
           </button>
           <div className="max-h-72 overflow-y-auto">
             {LANGUAGES.map(l => (
-              <button key={l.code} onClick={() => { setLang(l.code); setOpen(false); setShowAll(false) }}
+              <button key={l.code} type="button" aria-current={lang === l.code ? 'true' : undefined} onClick={() => { setLang(l.code); close() }}
                 className={`w-full text-left px-4 py-2 text-xs transition-all flex items-center gap-2 ${lang === l.code ? 'bg-blue-600 text-white' : 'text-gray-300 hover:bg-gray-800'}`}>
-                <span>{l.flag}</span>
-                <span>{l.label}</span>
-                <span className={`ml-auto text-xs ${lang === l.code ? 'text-blue-200' : 'text-gray-600'}`}>{l.name}</span>
+                <span aria-hidden="true">{l.flag}</span>
+                <span lang={l.code}>{l.label}</span>
+                <span className={`ml-auto text-xs ${lang === l.code ? 'text-white' : 'text-gray-400'}`}>{l.name}</span>
               </button>
             ))}
           </div>

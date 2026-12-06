@@ -87,9 +87,9 @@ export default function ApacheII({ initialVitals, initialAge }: Props) {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '8px' }}>
         {FIELDS.map(f => (
           <div key={f.key} style={cardStyle}>
-            <label style={{ ...labelStyle, marginBottom: '6px' }}>{f.label}</label>
+            <label htmlFor={`apache-${f.key}`} style={{ ...labelStyle, marginBottom: '6px' }}>{f.label}</label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <input type="range" min={f.min} max={f.max} step={f.step}
+              <input id={`apache-${f.key}`} type="range" min={f.min} max={f.max} step={f.step}
                 value={vals[f.key]}
                 onChange={e => setVals(p => ({ ...p, [f.key]: parseFloat(e.target.value) }))}
                 style={{ flex: 1, accentColor: 'var(--clr-primary)' }} />
@@ -116,8 +116,8 @@ export default function ApacheII({ initialVitals, initialAge }: Props) {
           <span style={{ ...labelStyle, display: 'inline' }}>Severe chronic organ insufficiency or immunocompromised</span>
         </label>
         <div style={cardStyle}>
-          <label style={{ ...labelStyle, marginBottom: '6px' }}>Admission type</label>
-          <select value={vals.admission}
+          <label htmlFor="apache-admission" style={{ ...labelStyle, marginBottom: '6px' }}>Admission type</label>
+          <select id="apache-admission" value={vals.admission}
             onChange={e => setVals(p => ({ ...p, admission: e.target.value as ApacheAdmission }))}
             style={{ width: '100%', background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)', borderRadius: '6px', padding: '6px 8px', fontSize: '12px' }}>
             {ADMISSION_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}

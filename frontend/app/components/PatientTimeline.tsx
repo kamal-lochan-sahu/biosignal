@@ -7,9 +7,9 @@ interface Props {
 
 const TYPE_CFG = {
   alert:        { color: 'var(--clr-critical)', dim: 'var(--critical-dim)', border: 'var(--critical-border)',  dot: '#ff4757', icon: '⚠' },
-  normal:       { color: 'var(--text-secondary)', dim: 'var(--bg-card)',       border: 'var(--border-subtle)',    dot: '#475569', icon: '●' },
+  normal:       { color: 'var(--text-secondary)', dim: 'var(--bg-card)',       border: 'var(--border-subtle)',    dot: '#7c8ba1', icon: '●' },
   intervention: { color: 'var(--clr-primary)',    dim: 'var(--primary-dim)',   border: 'var(--primary-border)',   dot: '#00d4ff', icon: '⚕' },
-  admission:    { color: 'var(--clr-ml)',         dim: 'var(--ml-dim)',        border: 'var(--ml-border)',        dot: '#8b5cf6', icon: '🏥' },
+  admission:    { color: 'var(--clr-ml)',         dim: 'var(--ml-dim)',        border: 'var(--ml-border)',        dot: '#9d7bf7', icon: '🏥' },
 }
 
 export default function PatientTimeline({ patientName, admitTime, vitals }: Props) {

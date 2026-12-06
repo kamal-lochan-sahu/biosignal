@@ -107,7 +107,7 @@ export default function ModelPerformance() {
           </div>
           <ResponsiveContainer width="100%" height={200}>
             <BarChart data={topFeatures} layout="vertical" margin={{ top: 0, right: 8, left: 0, bottom: 0 }}>
-              <XAxis type="number" tickFormatter={v => `${Math.round(Number(v) * 100)}%`} tick={{ fill: '#475569', fontSize: 10, fontFamily: 'var(--font-data)' }} axisLine={false} tickLine={false} />
+              <XAxis type="number" tickFormatter={v => `${Math.round(Number(v) * 100)}%`} tick={{ fill: '#7c8ba1', fontSize: 10, fontFamily: 'var(--font-data)' }} axisLine={false} tickLine={false} />
               <YAxis dataKey="feature" type="category" tick={{ fill: '#94a3b8', fontSize: 10, fontFamily: 'var(--font-data)' }} width={125} axisLine={false} tickLine={false} />
               <Tooltip contentStyle={tooltipStyle} formatter={v => `${(Number(v) * 100).toFixed(1)}% of total gain`} />
               <Bar dataKey="share" radius={[0, 4, 4, 0]} animationDuration={800}>

@@ -1,5 +1,4 @@
 'use client'
-import { getRiskText } from '@/lib/risk-utils'
 interface Props { patient:{id:string;name:string;age:number;unit:string;risk_level?:string;risk_score?:number};selected:boolean;onClick:()=>void }
 function getRiskConfig(level?:string){
   switch(level?.toUpperCase()){
@@ -13,8 +12,10 @@ export default function PatientCard({patient,selected,onClick}:Props){
   const cfg=getRiskConfig(patient.risk_level)
   const score=Math.round((patient.risk_score??0)*100)
   const initials=patient.name.split(' ').map((n:string)=>n[0]).join('').slice(0,2)
+  const label=`${patient.name}, ${patient.age} years, ${patient.unit}, ${patient.risk_level?`${patient.risk_level} risk, model score ${score} percent`:'not assessed'}`
   return(
-    <div onClick={onClick}
+    <div role="button" tabIndex={0} aria-pressed={selected} aria-label={label} onClick={onClick}
+      onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();onClick()}}}
       style={{background:selected?cfg.cardBg:'var(--bg-card)',border:selected?`1px solid ${cfg.accentColor}`:'1px solid var(--border-subtle)',borderLeft:selected?`3px solid ${cfg.accentColor}`:'3px solid transparent',borderRadius:'12px',padding:'12px 14px',cursor:'pointer',transition:'all 0.18s ease',position:'relative'}}
       onMouseEnter={e=>{if(!selected){(e.currentTarget as HTMLDivElement).style.borderColor='var(--border-default)';(e.currentTarget as HTMLDivElement).style.transform='translateX(2px)'}}}
       onMouseLeave={e=>{if(!selected){(e.currentTarget as HTMLDivElement).style.borderColor='var(--border-subtle)';(e.currentTarget as HTMLDivElement).style.transform='translateX(0)'}}}

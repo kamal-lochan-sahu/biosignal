@@ -1,5 +1,4 @@
 'use client'
-import { getRiskColor } from '@/lib/risk-utils'
 interface Props { score: number; level: string }
 function getRiskTokens(level: string) {
   switch(level?.toUpperCase()) {
@@ -26,7 +25,7 @@ export default function RiskGauge({ score, level }: Props) {
           width:'100px', height:'100px', borderRadius:'50%',
           background: tk.glow, filter:'blur(20px)', opacity:0.5, pointerEvents:'none',
         }}/>
-        <svg width="180" height="160" viewBox="0 0 180 160" style={{ overflow:'visible' }}>
+        <svg role="img" aria-label={`Model risk score ${Math.round(pct)} percent, ${tk.label.toLowerCase()}`} width="180" height="160" viewBox="0 0 180 160" style={{ overflow:'visible' }}>
           <defs>
             <filter id="glow-rg">
               <feGaussianBlur stdDeviation="2.5" result="blur"/>
@@ -63,7 +62,7 @@ export default function RiskGauge({ score, level }: Props) {
           </text>
           {/* Sub label — below percentage, small */}
           <text x="90" y="112" textAnchor="middle"
-            fill="var(--text-muted,#475569)" fontSize="9"
+            fill="var(--text-muted,#7c8ba1)" fontSize="9"
             fontFamily="var(--font-data,'IBM Plex Mono',monospace)"
             letterSpacing="1">
             MODEL RISK SCORE

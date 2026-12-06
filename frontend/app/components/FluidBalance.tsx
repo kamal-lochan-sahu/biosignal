@@ -7,7 +7,7 @@ interface Props { patientName?: string }
 
 const inputStyle = {
   background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-subtle)',
-  borderRadius: '6px', padding: '6px 10px', fontSize: '12px', outline: 'none', fontFamily: 'var(--font-body)',
+  borderRadius: '6px', padding: '6px 10px', fontSize: '12px', fontFamily: 'var(--font-body)',
 }
 
 export default function FluidBalance({ patientName }: Props) {
@@ -84,18 +84,18 @@ export default function FluidBalance({ patientName }: Props) {
       <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '10px', padding: '14px 16px' }}>
         <p style={{ fontSize: '10px', color: 'var(--text-muted)', fontFamily: 'var(--font-data)', letterSpacing: '1px', textTransform: 'uppercase', marginBottom: '10px' }}>Add Entry</p>
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <input value={form.label} onChange={e => setForm(p => ({ ...p, label: e.target.value }))}
+          <input aria-label="Entry label" value={form.label} onChange={e => setForm(p => ({ ...p, label: e.target.value }))}
             placeholder="Label (e.g. IV Fluids)" style={{ ...inputStyle, flex: 1, minWidth: '140px' }} />
-          <input type="number" value={form.amount || ''} onChange={e => setForm(p => ({ ...p, amount: parseInt(e.target.value) || 0 }))}
+          <input type="number" aria-label="Amount in millilitres" value={form.amount || ''} onChange={e => setForm(p => ({ ...p, amount: parseInt(e.target.value) || 0 }))}
             placeholder="mL" style={{ ...inputStyle, width: '70px' }} />
-          <input type="time" value={form.time} onChange={e => setForm(p => ({ ...p, time: e.target.value }))}
+          <input type="time" aria-label="Time" value={form.time} onChange={e => setForm(p => ({ ...p, time: e.target.value }))}
             style={{ ...inputStyle, width: '90px' }} />
-          <select value={form.type} onChange={e => setForm(p => ({ ...p, type: e.target.value as 'input' | 'output' }))}
+          <select aria-label="Entry type" value={form.type} onChange={e => setForm(p => ({ ...p, type: e.target.value as 'input' | 'output' }))}
             style={{ ...inputStyle, cursor: 'pointer' }}>
             <option value="input">Input</option>
             <option value="output">Output</option>
           </select>
-          <button onClick={addEntry} style={{
+          <button type="button" onClick={addEntry} style={{
             background: 'var(--primary-dim)', border: '1px solid var(--primary-border)',
             color: 'var(--clr-primary)', padding: '6px 16px', borderRadius: '6px',
             fontSize: '12px', fontWeight: 700, cursor: 'pointer', fontFamily: 'var(--font-data)',

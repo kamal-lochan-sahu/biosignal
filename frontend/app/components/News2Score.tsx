@@ -123,11 +123,11 @@ export default function News2Score({ initialVitals }: Props) {
             background: 'var(--bg-card)', border: '1px solid var(--border-subtle)',
             borderRadius: '10px', padding: '12px 14px',
           }}>
-            <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-data)' }}>
+            <label htmlFor={`news2-${field.key}`} style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-data)' }}>
               {field.label}
             </label>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '8px' }}>
-              <input type="range" min={field.min} max={field.max} step={field.step}
+              <input id={`news2-${field.key}`} type="range" min={field.min} max={field.max} step={field.step}
                 value={vitals[field.key as keyof News2Input] as number}
                 onChange={e => update(field.key as keyof News2Input, parseFloat(e.target.value))}
                 style={{ flex: 1, accentColor: 'var(--clr-primary)', height: '4px' }}
@@ -144,10 +144,10 @@ export default function News2Score({ initialVitals }: Props) {
 
         {/* Consciousness */}
         <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: '10px', padding: '12px 14px' }}>
-          <label style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-data)' }}>Consciousness</label>
-          <div style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
+          <span id="news2-consciousness-label" style={{ fontSize: '11px', color: 'var(--text-muted)', fontFamily: 'var(--font-data)' }}>Consciousness</span>
+          <div role="group" aria-labelledby="news2-consciousness-label" style={{ display: 'flex', gap: '8px', marginTop: '8px' }}>
             {(['alert', 'confused'] as const).map(v => (
-              <button key={v} onClick={() => update('consciousness', v)} style={{
+              <button key={v} type="button" aria-pressed={vitals.consciousness === v} onClick={() => update('consciousness', v)} style={{
                 flex: 1, padding: '6px', borderRadius: '8px', fontSize: '12px', fontWeight: 600,
                 cursor: 'pointer', transition: 'all 0.15s', border: '1px solid',
                 background:  vitals.consciousness === v ? (v === 'alert' ? 'var(--success-dim)' : 'var(--critical-dim)') : 'var(--bg-elevated)',
@@ -167,8 +167,8 @@ export default function News2Score({ initialVitals }: Props) {
         background: 'var(--bg-card)', border: '1px solid var(--border-subtle)',
         borderRadius: '10px', padding: '12px 16px',
       }}>
-        <span style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>On Supplemental Oxygen?</span>
-        <button onClick={() => update('on_oxygen', !vitals.on_oxygen)} style={{
+        <span id="news2-oxygen-label" style={{ fontSize: '13px', color: 'var(--text-secondary)' }}>On Supplemental Oxygen?</span>
+        <button type="button" aria-pressed={vitals.on_oxygen} aria-labelledby="news2-oxygen-label" onClick={() => update('on_oxygen', !vitals.on_oxygen)} style={{
           padding: '6px 16px', borderRadius: '100px', fontSize: '11px', fontWeight: 700,
           cursor: 'pointer', transition: 'all 0.15s', border: '1px solid',
           background:  vitals.on_oxygen ? 'var(--primary-dim)' : 'var(--bg-elevated)',
