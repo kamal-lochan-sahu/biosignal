@@ -38,7 +38,7 @@ BioSignal is a research / portfolio prototype that shows how vital-sign data can
 
 ## Tech stack
 
-- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Recharts, Framer Motion
+- **Frontend:** Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, Recharts
 - **Backend:** Python, FastAPI, LightGBM, SHAP, scikit-learn, pandas
 - **Hosting:** Vercel (frontend), Render (backend)
 
