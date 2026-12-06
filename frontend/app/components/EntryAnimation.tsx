@@ -14,11 +14,11 @@ export default function EntryAnimation() {
   if (!visible) return null
 
   return (
-    <div className={`fixed inset-0 z-[9999] bg-gray-950 flex flex-col items-center justify-center transition-opacity duration-600 ${fadeOut ? 'opacity-0' : 'opacity-100'}`}>
+    <div aria-hidden="true" className={`motion-reduce:hidden fixed inset-0 z-[9999] bg-gray-950 flex flex-col items-center justify-center transition-opacity duration-600 ${fadeOut ? 'opacity-0' : 'opacity-100'}`}>
       <div className="flex flex-col items-center gap-6">
-        <img src="/biosignal-logo.svg" alt="BioSignal" className="w-20 h-20 animate-pulse" />
+        <img src="/biosignal-logo.svg" alt="" className="w-20 h-20 animate-pulse" />
         <div>
-          <h1 className="text-4xl font-black text-white text-center">BioSignal</h1>
+          <p className="text-4xl font-black text-white text-center">BioSignal</p>
           <p className="text-gray-400 text-center mt-1 text-sm">ICU Early Warning System — Powered by ML</p>
         </div>
         <svg viewBox="0 0 200 60" className="w-64 h-16" xmlns="http://www.w3.org/2000/svg">

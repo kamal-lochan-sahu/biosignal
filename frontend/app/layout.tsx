@@ -29,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en">
       <body className={`bg-gray-950 text-white antialiased ${outfit.variable} ${dmSans.variable} ${ibmMono.variable}`}>
         <LanguageProvider>
+          <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[10000] focus:rounded-md focus:bg-gray-900 focus:px-4 focus:py-2 focus:text-sm focus:text-white">Skip to main content</a>
           <EntryAnimation />
           <KeepAlive />
           <div className="bg-yellow-950/60 border-b border-yellow-800/50 px-4 py-2 text-center">

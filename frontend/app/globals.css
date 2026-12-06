@@ -12,7 +12,7 @@
   --clr-success:  #00ff8c;
   --clr-warning:  #ffb800;
   --clr-critical: #ff4757;
-  --clr-ml:       #8b5cf6;
+  --clr-ml:       #9d7bf7;
   --clr-info:     #3b82f6;
   --primary-dim:  rgba(0,212,255,0.10);
   --success-dim:  rgba(0,255,140,0.10);
@@ -26,7 +26,7 @@
   --ml-border:       rgba(139,92,246,0.22);
   --text-primary:   #e2e8f0;
   --text-secondary: #94a3b8;
-  --text-muted:     #475569;
+  --text-muted:     #7c8ba1;
   --border-subtle:  rgba(56,130,210,0.10);
   --border-default: rgba(56,130,210,0.22);
   --border-accent:  rgba(56,130,210,0.45);
@@ -44,7 +44,7 @@
   --color-success:  #00ff8c;
   --color-warning:  #ffb800;
   --color-critical: #ff4757;
-  --color-ml:       #8b5cf6;
+  --color-ml:       #9d7bf7;
   --color-surface:  #070d1b;
   --color-elevated: #0c1424;
   --color-card:     #101b2d;
@@ -59,6 +59,9 @@ body { background: var(--background); color: var(--foreground); font-family: var
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border-default); border-radius: 2px; }
 ::selection { background: var(--primary-dim); color: var(--clr-primary); }
+
+/* Visible keyboard focus (WCAG 2.4.7) */
+:focus-visible { outline: 2px solid var(--clr-primary); outline-offset: 2px; }
 
 @keyframes pulse-critical {
   0%,100% { box-shadow: 0 0 0 0 rgba(255,71,87,0.5); }
@@ -92,4 +95,15 @@ body { background: var(--background); color: var(--foreground); font-family: var
 
 @keyframes spin {
   to { transform: rotate(360deg); }
+}
+
+/* Respect the OS reduced-motion setting (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .skeleton { animation: none; }
 }
