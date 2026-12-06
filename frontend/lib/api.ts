@@ -35,3 +35,8 @@ export async function predictRisk(vitals: VitalsInput): Promise<PredictionResult
   const response = await axios.post(`${API_BASE}/predict`, vitals);
   return response.data;
 }
+
+/** True when the API answered HTTP 429 (per-client rate limit reached). */
+export function isRateLimited(err: unknown): boolean {
+  return axios.isAxiosError(err) && err.response?.status === 429;
+}

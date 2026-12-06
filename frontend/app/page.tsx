@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Activity, ClipboardList, Heart, Users, Droplets, AlertTriangle, BarChart2, FileText, Download, Clock, Microscope } from 'lucide-react'
 import PatientCard from '@/app/components/PatientCard'
 import RiskGauge from '@/app/components/RiskGauge'
@@ -17,7 +17,7 @@ import ShiftReport from '@/app/components/ShiftReport'
 import ModelPerformance from '@/app/components/ModelPerformance'
 import ExportData from '@/app/components/ExportData'
 import ReportAnalyzer from '@/app/components/ReportAnalyzer'
-import { predictRisk } from '@/lib/api'
+import { predictRisk, isRateLimited } from '@/lib/api'
 import LanguageToggle, { useLang, translations } from '@/app/components/LanguageToggle'
 import type { PredictionResult } from '@/lib/api'
 
@@ -81,6 +81,8 @@ export default function Dashboard() {
   const [loading, setLoading] = useState(false)
   const [chartData, setChartData] = useState(() => genChart(PATIENTS[0].vitals))
   const [activeTab, setActiveTab] = useState<Tab>('dashboard')
+  const [error, setError] = useState<string | null>(null)
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({})
 
   const { lang } = useLang()
   const t = translations[lang]
@@ -88,6 +90,7 @@ export default function Dashboard() {
 
   const handleSelect = (p: typeof PATIENTS[0]) => {
     setSelected(p)
+    setError(null)
     setChartData(genChart(p.vitals))
   }
 
@@ -98,11 +101,14 @@ export default function Dashboard() {
 
   const handlePredict = async () => {
     setLoading(true)
+    setError(null)
     try {
       const result = await predictRisk(selected.vitals)
       setResults(prev => ({ ...prev, [selected.id]: result }))
-    } catch {
-      alert('API Error — Is backend running?')
+    } catch (err) {
+      setError(isRateLimited(err)
+        ? 'Too many requests. Please wait a minute and try again.'
+        : 'Could not reach the prediction service. It may be waking up (this can take up to a minute). Please try again.')
     }
     setLoading(false)
   }
@@ -116,12 +122,32 @@ export default function Dashboard() {
 
   const isGlobal = TABS.find(t => t.id === activeTab)?.global
 
+  // Plain-text result for the screen-reader live region
+  const announcement = loading
+    ? 'Predicting risk...'
+    : currentResult
+      ? `${selected.name}: ${currentResult.risk_level} risk, model score ${Math.round(currentResult.risk_score * 100)} percent`
+      : ''
+
+  // Arrow / Home / End navigation between tabs (WAI-ARIA tabs pattern)
+  const handleTabKeyDown = (e: React.KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let next = -1
+    if (e.key === 'ArrowRight') next = (index + 1) % TABS.length
+    else if (e.key === 'ArrowLeft') next = (index - 1 + TABS.length) % TABS.length
+    else if (e.key === 'Home') next = 0
+    else if (e.key === 'End') next = TABS.length - 1
+    if (next < 0) return
+    e.preventDefault()
+    setActiveTab(TABS[next].id)
+    tabRefs.current[TABS[next].id]?.focus()
+  }
+
   return (
     <div className="min-h-screen bg-gray-950 p-3 lg:p-4">
       {/* Header */}
-      <div className="flex items-center gap-2 mb-4 flex-wrap">
+      <header className="flex items-center gap-2 mb-4 flex-wrap">
         <div className="bg-blue-600 p-2 rounded-lg flex items-center justify-center">
-          <svg width="24" height="24" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
             <polyline points="2,20 7,20 11,8 15,32 18,14 21,24 25,4 29,34 32,16 35,20 38,20" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
           </svg>
         </div>
@@ -130,115 +156,128 @@ export default function Dashboard() {
           <p className="text-xs text-gray-400">ICU Early Warning System — Powered by ML</p>
         </div>
         <div className="ml-auto flex items-center gap-2">
-          <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
+          <div aria-hidden="true" className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
           <span className="text-xs text-gray-400">{t.live}</span>
           <LanguageToggle />
         </div>
-      </div>
+      </header>
 
-      {/* Tabs */}
-      <div className="flex gap-1.5 mb-4 overflow-x-auto pb-2 no-scrollbar">
-        {TABS.map(tab => {
-          const Icon = tab.icon
-          return (
-            <button key={tab.id} onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
-                activeTab === tab.id
-                  ? 'bg-blue-600 text-white flex-shrink-0'
-                  : 'bg-gray-900 text-gray-400 hover:text-white border border-gray-800 flex-shrink-0'}`}>
-              <Icon className="w-3.5 h-3.5" />
-              {t[tab.tKey] || tab.label}
-            </button>
-          )
-        })}
-      </div>
-
-      {highRiskAlerts.length > 0 && (
-        <div className="mb-4"><AlertPanel alerts={highRiskAlerts} /></div>
-      )}
-
-      {/* Global tabs — full width, no sidebar */}
-      {isGlobal ? (
-        <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
-          <h3 className="font-semibold text-white mb-4 flex items-center gap-2">
-            {(() => { const t = TABS.find(t => t.id === activeTab)!; const Icon = t.icon; return <><Icon className="w-5 h-5 text-blue-400" />{t.label}</> })()}
-          </h3>
-          {activeTab === 'heatmap' && <PatientHeatmap patients={PATIENTS} results={results} onSelect={handleSelectById} />}
-          {activeTab === 'shift' && <ShiftReport patients={PATIENTS} results={results} />}
-          {activeTab === 'model' && <ModelPerformance />}
-          {activeTab === 'export' && <ExportData patients={PATIENTS} results={results} />}
-          {activeTab === 'analyzer' && <ReportAnalyzer />}
+      <main id="main-content" tabIndex={-1} className="focus:outline-none">
+        {/* Live region for screen readers, then the tab list */}
+        <div role="status" aria-live="polite" className="sr-only">{announcement}</div>
+        <div role="tablist" aria-label="Dashboard sections" className="flex gap-1.5 mb-4 overflow-x-auto pb-2 no-scrollbar">
+          {TABS.map((tab, index) => {
+            const Icon = tab.icon
+            const isActive = activeTab === tab.id
+            return (
+              <button key={tab.id} ref={el => { tabRefs.current[tab.id] = el }} type="button" role="tab"
+                id={`tab-${tab.id}`} aria-selected={isActive} aria-controls="tabpanel"
+                tabIndex={isActive ? 0 : -1}
+                onKeyDown={e => handleTabKeyDown(e, index)}
+                onClick={() => setActiveTab(tab.id)}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                  activeTab === tab.id
+                    ? 'bg-blue-600 text-white flex-shrink-0'
+                    : 'bg-gray-900 text-gray-400 hover:text-white border border-gray-800 flex-shrink-0'}`}>
+                <Icon aria-hidden="true" className="w-3.5 h-3.5" />
+                {t[tab.tKey] || tab.label}
+              </button>
+            )
+          })}
         </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          {/* Patient List */}
-          <div className="lg:col-span-3">
-            <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 hidden lg:block">
-              Patients ({PATIENTS.length})
-            </h2>
-            <div className="flex gap-2 overflow-x-auto pb-2 no-scrollbar lg:flex-col">
-            {PATIENTS.map(p => (
-              <div key={p.id} className="flex-shrink-0 w-48 lg:w-auto">
-              <PatientCard key={p.id}
-                patient={{ ...p, ...(results[p.id] || {}) }}
-                selected={selected.id === p.id}
-                onClick={() => handleSelect(p)} />
-              </div>
-            ))}
-            </div>
-          </div>
 
-          {/* Main Content */}
-          <div className="lg:col-span-9 space-y-4">
-            <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-lg font-bold text-white">{selected.name}</h2>
-                  <p className="text-sm text-gray-400">{selected.age} years • {selected.unit} • ID: {selected.id}</p>
-                </div>
-                {activeTab === 'dashboard' && (
-                  <button onClick={handlePredict} disabled={loading}
-                    className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-700 text-white font-semibold px-6 py-2 rounded-lg text-sm transition-all">
-                    {loading ? 'Predicting...' : 'Predict Risk'}
-                  </button>
-                )}
-              </div>
-            </div>
+        {highRiskAlerts.length > 0 && (
+          <div className="mb-4"><AlertPanel alerts={highRiskAlerts} /></div>
+        )}
 
+        <div role="tabpanel" id="tabpanel" aria-labelledby={`tab-${activeTab}`}>
+          {/* Global tabs — full width, no sidebar */}
+          {isGlobal ? (
             <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
-              {activeTab === 'dashboard' && (
-                <>
-                  {currentResult ? (
-                    <div className="space-y-4">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="flex flex-col items-center justify-center">
-                          <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-2">Model Risk Score</h3>
-                          <RiskGauge score={currentResult.risk_score} level={currentResult.risk_level} />
-                          <p className="mt-2 max-w-[230px] text-center text-[10px] text-gray-500">Ranking score from a demo model, not a calibrated probability.</p>
-                        </div>
-                        <SHAPExplainer factors={currentResult.top_factors} />
-                      </div>
-                      <VitalsChart data={chartData} />
-                    </div>
-                  ) : (
-                    <div className="text-center py-12">
-                      <Activity className="w-12 h-12 text-gray-700 mx-auto mb-3" />
-                      <p className="text-gray-500">Click <span className="text-blue-400 font-semibold">Predict Risk</span> to run ML analysis</p>
-                      <p className="text-xs text-gray-600 mt-1">LightGBM model with SHAP explainability</p>
-                    </div>
-                  )}
-                </>
-              )}
-              {activeTab === 'news2' && <News2Score key={selected.id} initialVitals={selected.vitals} />}
-              {activeTab === 'sofa' && <SofaScore key={selected.id} initialVitals={selected.vitals} />}
-              {activeTab === 'timeline' && <PatientTimeline key={selected.id} patientName={selected.name} admitTime="2026-05-04 08:00" vitals={selected.vitals} />}
-              {activeTab === 'fluid' && <FluidBalance key={selected.id} patientName={selected.name} />}
-              {activeTab === 'sepsis' && <SepsisAlert key={selected.id} initialVitals={selected.vitals} />}
-              {activeTab === 'apache' && <ApacheII key={selected.id} initialVitals={selected.vitals} initialAge={selected.age} />}
+              <h2 className="font-semibold text-white mb-4 flex items-center gap-2">
+                {(() => { const t = TABS.find(t => t.id === activeTab)!; const Icon = t.icon; return <><Icon className="w-5 h-5 text-blue-400" />{t.label}</> })()}
+              </h2>
+              {activeTab === 'heatmap' && <PatientHeatmap patients={PATIENTS} results={results} onSelect={handleSelectById} />}
+              {activeTab === 'shift' && <ShiftReport patients={PATIENTS} results={results} />}
+              {activeTab === 'model' && <ModelPerformance />}
+              {activeTab === 'export' && <ExportData patients={PATIENTS} results={results} />}
+              {activeTab === 'analyzer' && <ReportAnalyzer />}
             </div>
-          </div>
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+              {/* Patient List */}
+              <div className="lg:col-span-3">
+                <h2 className="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-3 hidden lg:block">
+                  Patients ({PATIENTS.length})
+                </h2>
+                <div role="group" aria-label="Patients" className="flex gap-2 overflow-x-auto pb-2 no-scrollbar lg:flex-col">
+                {PATIENTS.map(p => (
+                  <div key={p.id} className="flex-shrink-0 w-48 lg:w-auto">
+                  <PatientCard key={p.id}
+                    patient={{ ...p, ...(results[p.id] || {}) }}
+                    selected={selected.id === p.id}
+                    onClick={() => handleSelect(p)} />
+                  </div>
+                ))}
+                </div>
+              </div>
+
+              {/* Main Content */}
+              <div className="lg:col-span-9 space-y-4">
+                <div className="bg-gray-900 border border-gray-800 rounded-xl p-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-lg font-bold text-white">{selected.name}</h2>
+                      <p className="text-sm text-gray-400">{selected.age} years • {selected.unit} • ID: {selected.id}</p>
+                    </div>
+                    {activeTab === 'dashboard' && (
+                      <button type="button" onClick={handlePredict} disabled={loading} aria-busy={loading}
+                        className="bg-blue-600 hover:bg-blue-700 disabled:bg-gray-700 text-white font-semibold px-6 py-2 rounded-lg text-sm transition-all">
+                        {loading ? 'Predicting...' : 'Predict Risk'}
+                      </button>
+                    )}
+                  </div>
+                  {error && (
+                    <div role="alert" className="mt-3 rounded-lg border border-red-900/60 bg-red-950/40 px-3 py-2 text-sm text-red-300">{error}</div>
+                  )}
+                </div>
+
+                <div className="bg-gray-900 border border-gray-800 rounded-xl p-5">
+                  {activeTab === 'dashboard' && (
+                    <>
+                      {currentResult ? (
+                        <div className="space-y-4">
+                          <div className="grid grid-cols-2 gap-4">
+                            <div className="flex flex-col items-center justify-center">
+                              <h3 className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-2">Model Risk Score</h3>
+                              <RiskGauge score={currentResult.risk_score} level={currentResult.risk_level} />
+                              <p className="mt-2 max-w-[230px] text-center text-[10px] text-gray-400">Ranking score from a demo model, not a calibrated probability.</p>
+                            </div>
+                            <SHAPExplainer factors={currentResult.top_factors} />
+                          </div>
+                          <VitalsChart data={chartData} />
+                        </div>
+                      ) : (
+                        <div className="text-center py-12">
+                          <Activity className="w-12 h-12 text-gray-700 mx-auto mb-3" />
+                          <p className="text-gray-400">Click <span className="text-blue-400 font-semibold">Predict Risk</span> to run ML analysis</p>
+                          <p className="text-xs text-gray-400 mt-1">LightGBM model with SHAP explainability</p>
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {activeTab === 'news2' && <News2Score key={selected.id} initialVitals={selected.vitals} />}
+                  {activeTab === 'sofa' && <SofaScore key={selected.id} initialVitals={selected.vitals} />}
+                  {activeTab === 'timeline' && <PatientTimeline key={selected.id} patientName={selected.name} admitTime="2026-05-04 08:00" vitals={selected.vitals} />}
+                  {activeTab === 'fluid' && <FluidBalance key={selected.id} patientName={selected.name} />}
+                  {activeTab === 'sepsis' && <SepsisAlert key={selected.id} initialVitals={selected.vitals} />}
+                  {activeTab === 'apache' && <ApacheII key={selected.id} initialVitals={selected.vitals} initialAge={selected.age} />}
+                </div>
+              </div>
+            </div>
+          )}
         </div>
-      )}
+      </main>
     </div>
   )
 }
